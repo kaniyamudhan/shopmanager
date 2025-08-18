@@ -3,18 +3,11 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertUserSchema, insertCompanySchema, insertProductSchema, insertFaqSchema } from "@shared/schema";
 import bcrypt from "bcrypt";
-import Stripe from "stripe";
 import multer from "multer";
 import path from "path";
 import "./types"; // Import session type augmentation
 
-if (!process.env.STRIPE_SECRET_KEY) {
-  console.warn('STRIPE_SECRET_KEY not found in environment variables');
-}
-
-const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2024-06-20",
-}) : null;
+// Payments are demo-only; no third-party gateway used
 
 // Configure multer for file uploads
 const upload = multer({
@@ -336,27 +329,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Payment routes - Demo friendly
+  // Payment routes - Always demo
   app.post("/api/create-payment-intent", async (req, res) => {
     try {
       const { amount } = req.body;
-      
-      if (!stripe) {
-        // Demo mode - simulate successful payment intent
-        const demoClientSecret = `pi_demo_${Date.now()}_secret_demo`;
-        return res.json({ 
-          clientSecret: demoClientSecret,
-          demoMode: true,
-          message: "Demo mode: Payment simulation enabled" 
-        });
-      }
-      
-      // Real Stripe integration
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(amount * 100), // Convert to cents
-        currency: "usd",
+      const demoClientSecret = `pi_demo_${Date.now()}_secret_demo`;
+      return res.json({ 
+        clientSecret: demoClientSecret,
+        demoMode: true,
+        message: "Demo mode: Payment simulation enabled",
+        amount
       });
-      res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error: any) {
       res.status(500).json({ message: "Error creating payment intent: " + error.message });
     }
