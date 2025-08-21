@@ -94,7 +94,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/me", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId);
+      const user = await storage.getUser(req.session.userId!);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -109,7 +109,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Company routes
   app.get("/api/company", requireAuth, async (req, res) => {
     try {
-      const company = await storage.getCompany(req.session.userId);
+      const company = await storage.getCompany(req.session.userId!);
       res.json(company);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -120,12 +120,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const companyData = insertCompanySchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        userId: req.session.userId!,
         logoUrl: req.file ? `/uploads/${req.file.filename}` : undefined,
         workingHours: req.body.workingHours ? JSON.parse(req.body.workingHours) : undefined,
       });
 
-      const existingCompany = await storage.getCompany(req.session.userId);
+      const existingCompany = await storage.getCompany(req.session.userId!);
       let company;
       
       if (existingCompany) {
@@ -168,7 +168,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         category: req.query.category as string,
         status: req.query.status as string,
       };
-      const products = await storage.getProducts(req.session.userId, filters);
+      const products = await storage.getProducts(req.session.userId!, filters);
       res.json(products);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -193,7 +193,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const productData = insertProductSchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        userId: req.session.userId!,
         price: parseFloat(req.body.price),
         stock: parseInt(req.body.stock),
         images,
@@ -245,7 +245,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         status: req.query.status as string,
         paymentStatus: req.query.paymentStatus as string,
       };
-      const orders = await storage.getOrders(req.session.userId, filters);
+      const orders = await storage.getOrders(req.session.userId!, filters);
       res.json(orders);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -281,7 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         category: req.query.category as string,
         status: req.query.status as string,
       };
-      const faqs = await storage.getFaqs(req.session.userId, filters);
+      const faqs = await storage.getFaqs(req.session.userId!, filters);
       res.json(faqs);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -292,7 +292,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const faqData = insertFaqSchema.parse({
         ...req.body,
-        userId: req.session.userId,
+        userId: req.session.userId!,
       });
       const faq = await storage.createFaq(faqData);
       res.json(faq);
@@ -322,7 +322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Dashboard stats
   app.get("/api/dashboard/stats", requireAuth, async (req, res) => {
     try {
-      const stats = await storage.getDashboardStats(req.session.userId);
+      const stats = await storage.getDashboardStats(req.session.userId!);
       res.json(stats);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -347,7 +347,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/payment-stats", requireAuth, async (req, res) => {
     try {
-      const stats = await storage.getPaymentStats(req.session.userId);
+      const stats = await storage.getPaymentStats(req.session.userId!);
       res.json(stats);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
