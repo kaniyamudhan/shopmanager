@@ -1,11 +1,11 @@
-import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, decimal, boolean, jsonb } from "drizzle-orm/pg-core";
+import { sql, relations, like } from "drizzle-orm";
+import { mysqlTable, varchar, text, timestamp, int, decimal, json } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: text("email").notNull().unique(),
+export const users = mysqlTable("users", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  email: varchar("email", { length: 191 }).notNull().unique(),
   password: text("password").notNull(),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
@@ -16,9 +16,9 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const companies = pgTable("companies", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
+export const companies = mysqlTable("companies", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  userId: varchar("user_id", { length: 191 }).references(() => users.id).notNull(),
   name: text("name").notNull(),
   email: text("email"),
   phone: text("phone"),
@@ -29,40 +29,40 @@ export const companies = pgTable("companies", {
   zipCode: text("zip_code"),
   logoUrl: text("logo_url"),
   description: text("description"),
-  workingHours: jsonb("working_hours"),
+  workingHours: json("working_hours"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const categories = pgTable("categories", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+export const categories = mysqlTable("categories", {
+  id: varchar("id", { length: 191 }).primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const products = pgTable("products", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  categoryId: varchar("category_id").references(() => categories.id),
+export const products = mysqlTable("products", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  userId: varchar("user_id", { length: 191 }).references(() => users.id).notNull(),
+  categoryId: varchar("category_id", { length: 191 }).references(() => categories.id),
   title: text("title").notNull(),
   description: text("description").notNull(),
   sku: text("sku"),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  stock: integer("stock").notNull().default(0),
-  images: jsonb("images"),
-  specifications: jsonb("specifications"),
-  variants: jsonb("variants"),
+  stock: int("stock").notNull().default(0),
+  images: json("images"),
+  specifications: json("specifications"),
+  variants: json("variants"),
   shippingInfo: text("shipping_info"),
-  tags: jsonb("tags"),
+  tags: json("tags"),
   status: text("status").default("active"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const customers = pgTable("customers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: text("email").notNull().unique(),
+export const customers = mysqlTable("customers", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  email: varchar("email", { length: 191 }).notNull().unique(),
   firstName: text("first_name").notNull(),
   lastName: text("last_name").notNull(),
   phone: text("phone"),
@@ -73,18 +73,18 @@ export const customers = pgTable("customers", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const orders = pgTable("orders", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
-  customerId: varchar("customer_id").references(() => customers.id).notNull(),
-  orderNumber: text("order_number").notNull().unique(),
+export const orders = mysqlTable("orders", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  userId: varchar("user_id", { length: 191 }).references(() => users.id).notNull(),
+  customerId: varchar("customer_id", { length: 191 }).references(() => customers.id).notNull(),
+  orderNumber: varchar("order_number", { length: 191 }).notNull().unique(),
   status: text("status").default("new"),
   paymentStatus: text("payment_status").default("pending"),
   subtotal: decimal("subtotal", { precision: 10, scale: 2 }).notNull(),
   tax: decimal("tax", { precision: 10, scale: 2 }).default("0"),
   shipping: decimal("shipping", { precision: 10, scale: 2 }).default("0"),
   total: decimal("total", { precision: 10, scale: 2 }).notNull(),
-  shippingAddress: jsonb("shipping_address"),
+  shippingAddress: json("shipping_address"),
   trackingNumber: text("tracking_number"),
   estimatedDelivery: timestamp("estimated_delivery"),
   specialInstructions: text("special_instructions"),
@@ -93,18 +93,18 @@ export const orders = pgTable("orders", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const orderItems = pgTable("order_items", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  orderId: varchar("order_id").references(() => orders.id).notNull(),
-  productId: varchar("product_id").references(() => products.id).notNull(),
-  quantity: integer("quantity").notNull(),
+export const orderItems = mysqlTable("order_items", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  orderId: varchar("order_id", { length: 191 }).references(() => orders.id).notNull(),
+  productId: varchar("product_id", { length: 191 }).references(() => products.id).notNull(),
+  quantity: int("quantity").notNull(),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
-  variants: jsonb("variants"),
+  variants: json("variants"),
 });
 
-export const payments = pgTable("payments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  orderId: varchar("order_id").references(() => orders.id).notNull(),
+export const payments = mysqlTable("payments", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  orderId: varchar("order_id", { length: 191 }).references(() => orders.id).notNull(),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   currency: text("currency").default("usd"),
@@ -113,14 +113,14 @@ export const payments = pgTable("payments", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const faqs = pgTable("faqs", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id).notNull(),
+export const faqs = mysqlTable("faqs", {
+  id: varchar("id", { length: 191 }).primaryKey(),
+  userId: varchar("user_id", { length: 191 }).references(() => users.id).notNull(),
   question: text("question").notNull(),
   answer: text("answer").notNull(),
   category: text("category"),
   status: text("status").default("published"),
-  order: integer("order").default(0),
+  order: int("order").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

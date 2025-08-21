@@ -6,7 +6,8 @@ import {
   type Category, type OrderItem, type Payment
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, ilike, and, or, count, sum } from "drizzle-orm";
+import { eq, desc, asc, like, and, or, count, sum, type SQL } from "drizzle-orm";
+import { nanoid } from "nanoid";
 
 export interface IStorage {
   // User methods
@@ -67,17 +68,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
-    return user;
+    const id = nanoid();
+    await db.insert(users).values({ id, ...insertUser } as any);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user as User;
   }
 
   async updateUserStripeInfo(userId: string, customerId: string, subscriptionId: string): Promise<User> {
-    const [user] = await db
+    await db
       .update(users)
       .set({ stripeCustomerId: customerId, stripeSubscriptionId: subscriptionId })
-      .where(eq(users.id, userId))
-      .returning();
-    return user;
+      .where(eq(users.id, userId));
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    return user as User;
   }
 
   async getCompany(userId: string): Promise<Company | undefined> {
@@ -86,27 +89,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCompany(company: InsertCompany): Promise<Company> {
-    const [newCompany] = await db.insert(companies).values(company).returning();
-    return newCompany;
+    const id = nanoid();
+    await db.insert(companies).values({ id, ...company } as any);
+    const [newCompany] = await db.select().from(companies).where(eq(companies.id, id));
+    return newCompany as Company;
   }
 
   async updateCompany(id: string, company: Partial<InsertCompany>): Promise<Company> {
-    const [updatedCompany] = await db
+    await db
       .update(companies)
       .set({ ...company, updatedAt: new Date() })
-      .where(eq(companies.id, id))
-      .returning();
-    return updatedCompany;
+      .where(eq(companies.id, id));
+    const [updatedCompany] = await db.select().from(companies).where(eq(companies.id, id));
+    return updatedCompany as Company;
   }
 
   async getProducts(userId: string, filters?: any): Promise<Product[]> {
-    let conditions = [eq(products.userId, userId)];
+    const conditions: SQL[] = [eq(products.userId, userId)];
     
     if (filters?.search) {
+      const searchTerm = `%${filters.search}%`;
       conditions.push(
         or(
-          ilike(products.title, `%${filters.search}%`),
-          ilike(products.sku, `%${filters.search}%`)
+          like(products.title, searchTerm),
+          like(products.sku, searchTerm)
         )
       );
     }
@@ -119,10 +125,11 @@ export class DatabaseStorage implements IStorage {
       conditions.push(eq(products.status, filters.status));
     }
 
+    const whereClause = conditions.length > 1 ? and(...conditions) : conditions[0];
     return await db
       .select()
       .from(products)
-      .where(and(...conditions))
+      .where(whereClause)
       .orderBy(desc(products.createdAt));
   }
 
@@ -132,17 +139,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createProduct(product: InsertProduct): Promise<Product> {
-    const [newProduct] = await db.insert(products).values(product).returning();
-    return newProduct;
+    const id = nanoid();
+    await db.insert(products).values({ id, ...product } as any);
+    const [newProduct] = await db.select().from(products).where(eq(products.id, id));
+    return newProduct as Product;
   }
 
   async updateProduct(id: string, product: Partial<InsertProduct>): Promise<Product> {
-    const [updatedProduct] = await db
+    await db
       .update(products)
       .set({ ...product, updatedAt: new Date() })
-      .where(eq(products.id, id))
-      .returning();
-    return updatedProduct;
+      .where(eq(products.id, id));
+    const [updatedProduct] = await db.select().from(products).where(eq(products.id, id));
+    return updatedProduct as Product;
   }
 
   async deleteProduct(id: string): Promise<void> {
@@ -154,18 +163,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCategory(name: string, description?: string): Promise<Category> {
-    const [category] = await db
+    const id = nanoid();
+    await db
       .insert(categories)
-      .values({ name, description })
-      .returning();
-    return category;
+      .values({ id, name, description } as any);
+    const [category] = await db.select().from(categories).where(eq(categories.id, id));
+    return category as Category;
   }
 
   async getOrders(userId: string, filters?: any): Promise<Order[]> {
-    let conditions = [eq(orders.userId, userId)];
+    const conditions: SQL[] = [eq(orders.userId, userId)];
     
     if (filters?.search) {
-      conditions.push(ilike(orders.orderNumber, `%${filters.search}%`));
+      conditions.push(like(orders.orderNumber, `%${filters.search}%`));
     }
     
     if (filters?.status) {
@@ -176,10 +186,11 @@ export class DatabaseStorage implements IStorage {
       conditions.push(eq(orders.paymentStatus, filters.paymentStatus));
     }
 
+    const whereClause = conditions.length > 1 ? and(...conditions) : conditions[0];
     return await db
       .select()
       .from(orders)
-      .where(and(...conditions))
+      .where(whereClause)
       .orderBy(desc(orders.createdAt));
   }
 
@@ -189,17 +200,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createOrder(order: InsertOrder): Promise<Order> {
-    const [newOrder] = await db.insert(orders).values(order).returning();
-    return newOrder;
+    const id = nanoid();
+    await db.insert(orders).values({ id, ...order } as any);
+    const [newOrder] = await db.select().from(orders).where(eq(orders.id, id));
+    return newOrder as Order;
   }
 
   async updateOrder(id: string, order: Partial<InsertOrder>): Promise<Order> {
-    const [updatedOrder] = await db
+    await db
       .update(orders)
       .set({ ...order, updatedAt: new Date() })
-      .where(eq(orders.id, id))
-      .returning();
-    return updatedOrder;
+      .where(eq(orders.id, id));
+    const [updatedOrder] = await db.select().from(orders).where(eq(orders.id, id));
+    return updatedOrder as Order;
   }
 
   async getOrderWithItems(id: string): Promise<any> {
@@ -224,18 +237,20 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCustomer(customer: InsertCustomer): Promise<Customer> {
-    const [newCustomer] = await db.insert(customers).values(customer).returning();
-    return newCustomer;
+    const id = nanoid();
+    await db.insert(customers).values({ id, ...customer } as any);
+    const [newCustomer] = await db.select().from(customers).where(eq(customers.id, id));
+    return newCustomer as Customer;
   }
 
   async getFaqs(userId: string, filters?: any): Promise<FAQ[]> {
-    let conditions = [eq(faqs.userId, userId)];
+    const conditions: SQL[] = [eq(faqs.userId, userId)];
     
     if (filters?.search) {
       conditions.push(
         or(
-          ilike(faqs.question, `%${filters.search}%`),
-          ilike(faqs.answer, `%${filters.search}%`)
+          like(faqs.question, `%${filters.search}%`),
+          like(faqs.answer, `%${filters.search}%`)
         )
       );
     }
@@ -248,10 +263,11 @@ export class DatabaseStorage implements IStorage {
       conditions.push(eq(faqs.status, filters.status));
     }
 
+    const whereClause = conditions.length > 1 ? and(...conditions) : conditions[0];
     return await db
       .select()
       .from(faqs)
-      .where(and(...conditions))
+      .where(whereClause)
       .orderBy(asc(faqs.order), desc(faqs.createdAt));
   }
 
@@ -261,17 +277,19 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createFaq(faq: InsertFAQ): Promise<FAQ> {
-    const [newFaq] = await db.insert(faqs).values(faq).returning();
-    return newFaq;
+    const id = nanoid();
+    await db.insert(faqs).values({ id, ...faq } as any);
+    const [newFaq] = await db.select().from(faqs).where(eq(faqs.id, id));
+    return newFaq as FAQ;
   }
 
   async updateFaq(id: string, faq: Partial<InsertFAQ>): Promise<FAQ> {
-    const [updatedFaq] = await db
+    await db
       .update(faqs)
       .set({ ...faq, updatedAt: new Date() })
-      .where(eq(faqs.id, id))
-      .returning();
-    return updatedFaq;
+      .where(eq(faqs.id, id));
+    const [updatedFaq] = await db.select().from(faqs).where(eq(faqs.id, id));
+    return updatedFaq as FAQ;
   }
 
   async deleteFaq(id: string): Promise<void> {
